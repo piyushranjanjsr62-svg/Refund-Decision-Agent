@@ -4,8 +4,13 @@ alembic==1.18.5
 psycopg2-binary==2.9.12
 python-dotenv==1.2.2
 
-# More dependencies (FastAPI, LangGraph, Streamlit, pytest, httpx, anthropic) will be
-# added here as each corresponding project phase is built, per docs/learning-roadmap.md.
+# API Design phase (docs/api-spec.md) — the 3 FastAPI services + test client
+fastapi>=0.115
+uvicorn[standard]
+httpx
+
+# More dependencies (LangGraph, Streamlit, pytest, anthropic) will be added here as
+# each corresponding project phase is built, per docs/learning-roadmap.md.
 
 # Also run `pip install -e .` (uses pyproject.toml) — installs this repo itself as an
 # editable package so `common` and `services.*` import cleanly from anywhere, no
