@@ -11,11 +11,11 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, Enum, ForeignKey, Integer, Numeric, String
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, Numeric, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 
-from common.db import Base
+from common.db import Base, pg_enum
 
 
 class OrderStatus(str, enum.Enum):
@@ -37,7 +37,7 @@ class Order(Base):
     order_number = Column(String, unique=True, nullable=False, index=True)
     customer_name = Column(String, nullable=False)
     customer_email = Column(String, nullable=False)
-    status = Column(Enum(OrderStatus, name="order_status"), nullable=False, default=OrderStatus.PLACED)
+    status = Column(pg_enum(OrderStatus, "order_status"), nullable=False, default=OrderStatus.PLACED)
     delivered_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
 
@@ -51,7 +51,7 @@ class OrderItem(Base):
     # Real FK: OrderItem and Order are owned by the same service, so a DB-level
     # foreign key is fine here — this is intra-service, not cross-service.
     order_id = Column(UUID(as_uuid=True), ForeignKey("orders.id"), nullable=False, index=True)
-    category = Column(Enum(Category, name="category"), nullable=False)
+    category = Column(pg_enum(Category, "category"), nullable=False)
     item_name = Column(String, nullable=False)
     item_price = Column(Numeric(10, 2), nullable=False)
     quantity = Column(Integer, nullable=False, default=1)

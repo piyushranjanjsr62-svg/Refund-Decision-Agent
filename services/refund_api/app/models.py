@@ -12,10 +12,10 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, Enum, Integer, String, Text, UniqueConstraint
+from sqlalchemy import Column, DateTime, Integer, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 
-from common.db import Base
+from common.db import Base, pg_enum
 
 
 class ClaimType(str, enum.Enum):
@@ -54,17 +54,17 @@ class Decision(Base):
     order_id = Column(UUID(as_uuid=True), nullable=False, index=True)       # no FK — see module docstring
     order_item_id = Column(UUID(as_uuid=True), nullable=False, index=True)  # no FK — see module docstring
 
-    claim_type = Column(Enum(ClaimType, name="claim_type"), nullable=False)
+    claim_type = Column(pg_enum(ClaimType, "claim_type"), nullable=False)
     claim_text = Column(Text, nullable=False)
     claim_hash = Column(String, nullable=False)  # see docs/db-design.md for how this is computed
 
     # The Explainable Output (decision-matrix.md §7), one column per field:
-    outcome = Column(Enum(DecisionOutcome, name="decision_outcome"), nullable=False)
+    outcome = Column(pg_enum(DecisionOutcome, "decision_outcome"), nullable=False)
     confidence = Column(Integer, nullable=False)  # 0-100
     evidence = Column(JSONB, nullable=False)       # structured facts used (order/payment data, scores)
     reasoning = Column(Text, nullable=False)
     next_action = Column(Text, nullable=False)
     matched_rule_row = Column(String, nullable=True)  # e.g. "decision-matrix.md row 13" — traceability
 
-    status = Column(Enum(DecisionStatus, name="decision_status"), nullable=False, default=DecisionStatus.RESOLVED)
+    status = Column(pg_enum(DecisionStatus, "decision_status"), nullable=False, default=DecisionStatus.RESOLVED)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)

@@ -12,10 +12,10 @@ import enum
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, Column, DateTime, Enum, Numeric
+from sqlalchemy import Boolean, Column, DateTime, Numeric
 from sqlalchemy.dialects.postgresql import UUID
 
-from common.db import Base
+from common.db import Base, pg_enum
 
 
 class PaymentMethod(str, enum.Enum):
@@ -38,8 +38,8 @@ class Payment(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     order_id = Column(UUID(as_uuid=True), nullable=False, index=True)  # no FK — see module docstring
     amount_captured = Column(Numeric(10, 2), nullable=False)
-    method = Column(Enum(PaymentMethod, name="payment_method"), nullable=False)
-    status = Column(Enum(PaymentStatus, name="payment_status"), nullable=False, default=PaymentStatus.CAPTURED)
+    method = Column(pg_enum(PaymentMethod, "payment_method"), nullable=False)
+    status = Column(pg_enum(PaymentStatus, "payment_status"), nullable=False, default=PaymentStatus.CAPTURED)
     # Whether a refund can go back to the original method (false for COD with no bank on
     # file) — feeds decision-matrix.md row 12 (Store Credit). Not used by any v1 decision
     # path yet (Store Credit is v2, per prd.md §7) but cheap to capture now at data-entry time.
