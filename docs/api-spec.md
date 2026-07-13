@@ -87,8 +87,8 @@ an error, it's the expected idempotent behavior — treating it as a 4xx would m
   "order_id": "uuid",
   "order_item_id": "uuid",
   "claim_type": "damaged" | "wrong_item" | "size_fit" | "change_of_mind",
-  "outcome": "approve_refund" | "reject_refund" | "exchange" | "request_evidence" | "manual_review",
-  "confidence": "int (0-100)",
+  "outcome": "approve_refund" | "reject_refund" | "exchange" | "replacement" | "request_evidence" | "manual_review",
+  "confidence": "int (0-100, computed by the Policy Engine — see decision-matrix.md §7, never by the LLM)",
   "evidence": { "...": "flexible JSON, see db-design.md §2" },
   "reasoning": "str",
   "next_action": "str",
@@ -96,6 +96,15 @@ an error, it's the expected idempotent behavior — treating it as a 4xx would m
   "status": "resolved" | "pending_review",
   "created_at": "datetime",
   "already_processed": "bool"
+}
+
+# refund_api — RefundRequestIn (updated 2026-07-03: added evidence_provided)
+{
+  "order_id": "uuid",
+  "order_item_id": "uuid",
+  "claim_text": "str",
+  "claim_type": "damaged" | "wrong_item" | "size_fit" | "change_of_mind",
+  "evidence_provided": "bool, default false — true if evidence was attached with this submission"
 }
 ```
 

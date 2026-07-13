@@ -35,43 +35,49 @@ Python · FastAPI · LangGraph · PostgreSQL · SQLAlchemy · Docker · Streamli
 | [Architecture](docs/architecture.md) | Service boundaries, sequence diagrams, deployment view | ✅ v1 |
 | [Database Design](docs/db-design.md) | Schema, SQLAlchemy models, Alembic migrations | ✅ v1 |
 | [API Design](docs/api-spec.md) | Endpoint specs, schemas, error conventions | ✅ v1 |
+| [Decision Matrix](docs/decision-matrix.md) §10 | v1 Policy Engine implementation mapping | ✅ v1 |
+| [Agent Design](docs/agent-design.md) §9 | v1 AI Orchestration implementation mapping | ✅ v1 |
 
 ## Project Structure
 
 ```
 docs/                          # Planning & design docs (see table above)
-common/db.py                   # Shared SQLAlchemy Base/engine/session (connection scaffolding only)
-common/errors.py                # Shared {error_code, message} HTTPException helper (api-spec.md §1)
+common/db.py, errors.py, idempotency.py   # Shared scaffolding (connection, error format, claim-hash)
 services/
   order_service/app/            # models.py, schemas.py, main.py (FastAPI app) — fully implemented
   payment_service/app/          # models.py, schemas.py, main.py (FastAPI app) — fully implemented
-  refund_api/app/                # models.py, schemas.py, main.py — decision queue implemented;
-                                   # POST /refund-requests returns 501 until Policy Engine + Agents exist
-alembic/                        # Migrations — versions/0001_initial_schema.py creates all 4 tables
-agents/                         # LangGraph Coordinator + specialist agents — not yet built
-policy_engine/                  # Deterministic, config-driven rule evaluator — not yet built
+  refund_api/app/                # POST /refund-requests now runs the real agent graph; the
+                                   # evidence-resubmission endpoint is still a 501 (follow-up)
+policy_engine/                  # Deterministic rule evaluator (decision-matrix.md §10) — fully
+                                   # implemented + tested, zero framework dependencies by design
+agents/                         # LangGraph pipeline (agent-design.md §9): fetch_order_item +
+                                   # fetch_payment fan out, run_policy, make_decision (the only LLM call)
+alembic/                        # Migrations — 0001 initial schema, 0002 adds 'replacement' outcome
+tests/policy_engine/, tests/agents/   # 32 tests total, no live infrastructure required
 dashboard/                      # Streamlit ops/demo UI — not yet built
-tests/                          # Pytest suite — not yet built
 .github/workflows/               # CI — not yet built
 ```
 
 ## Getting Started
 
-No live database yet, but the FastAPI apps run and serve interactive docs:
+No live database yet, but the FastAPI apps run and the Policy Engine + agent graph are fully testable:
 ```bash
 python -m venv .venv
 .venv/Scripts/activate       # .venv\Scripts\Activate.ps1 on PowerShell
 pip install -r requirements.txt
-pip install -e .              # installs common/ and services/ as importable packages, repo-root-independent
+pip install -e .              # installs common/, services/, policy_engine/, agents/ as importable packages
 cp .env.example .env         # fill in DATABASE_URL, ANTHROPIC_API_KEY once you have them
 alembic history               # confirms migrations are recognized (no DB connection needed)
+
+pytest tests/ -v   # 32 tests, no infrastructure required — HTTP and the LLM are both mocked
 
 # Run any service and browse its interactive API docs at http://localhost:8001/docs
 uvicorn services.order_service.app.main:app --port 8001 --reload
 ```
-Endpoints that touch the database will error without Postgres running — that lands in the Mock Services
-phase, along with `alembic upgrade head` and Docker Compose. See
-[Learning Roadmap](docs/learning-roadmap.md) for the full build sequence.
+`POST /refund-requests` will error without Postgres (and Order/Payment services) actually running, and
+without a real `ANTHROPIC_API_KEY` — that lands in the Mock Services phase, along with
+`alembic upgrade head` and Docker Compose. See [Learning Roadmap](docs/learning-roadmap.md) for the full
+build sequence.
 
 ## License
 

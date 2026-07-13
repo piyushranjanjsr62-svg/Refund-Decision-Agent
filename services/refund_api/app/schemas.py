@@ -13,6 +13,13 @@ class RefundRequestIn(BaseModel):
     order_item_id: uuid.UUID
     claim_text: str
     claim_type: ClaimType
+    # True if the customer attached evidence with this submission (many real return flows
+    # allow that), false if they haven't yet — in which case a Request Evidence outcome
+    # routes them to POST /refund-requests/{id}/evidence as a follow-up. Added 2026-07-03
+    # while building the agent graph: without this, evidence_sufficient would always be
+    # false on first submission and every claim would resolve to Request Evidence, with no
+    # way to reach Approve/Exchange/Replacement in a single call. See api-spec.md §4.
+    evidence_provided: bool = False
 
 
 class EvidenceSubmissionIn(BaseModel):

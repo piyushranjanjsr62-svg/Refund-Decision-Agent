@@ -135,14 +135,14 @@ Numbered so they're referenceable in commits/tests (e.g. `FR-3`).
 
 Maps to `learning-roadmap.md`'s "Thin Vertical Slice First" weeks 1–5:
 
-| Milestone | Deliverable | Roadmap phase |
-|---|---|---|
-| M1 | DB models for Order, Payment (2 categories, synthetic seed data) | Phase 3 (scoped) |
-| M2 | FastAPI mock services for Order, Payment | Phase 4 + 6 (scoped) |
-| M3 | Policy Engine implementing the in-scope decision-table rows, fully unit-tested | Phase 5 (scoped) |
-| M4 | LangGraph flow: Coordinator → Order → Payment → Policy → Decision, producing real Explainable Output | Phase 7 (scoped) |
-| M5 | Streamlit demo UI + Manual Review queue stub | Phase 10 (scoped) |
-| M6 | CI running tests on push, README/demo polish | Phase 9 + 11 (scoped) |
+| Milestone | Deliverable | Roadmap phase | Status |
+|---|---|---|---|
+| M1 | DB models for Order, Payment (2 categories, synthetic seed data) | Phase 3 (scoped) | ✅ schema/models done; seed data not yet written (needs live Postgres, Mock Services phase) |
+| M2 | FastAPI mock services for Order, Payment | Phase 4 + 6 (scoped) | ✅ fully implemented, untestable end-to-end until Postgres exists |
+| M3 | Policy Engine implementing the in-scope decision-table rows, fully unit-tested | Phase 5 (scoped) | ✅ 16 tests passing |
+| M4 | LangGraph flow: Order → Payment → Policy → Decision, producing real Explainable Output | Phase 7 (scoped) | ✅ implemented + wired into `POST /refund-requests`; 21 tests passing with mocked HTTP/LLM. **Coordinator is a deterministic pipeline, not an LLM router, in v1** — see `agent-design.md` §9 for why |
+| M5 | Streamlit demo UI + Manual Review queue stub | Phase 10 (scoped) | ⏳ not started |
+| M6 | CI running tests on push, README/demo polish | Phase 9 + 11 (scoped) | ⏳ not started |
 
 ## 10. Decisions Log
 
