@@ -26,12 +26,15 @@ class ClaimType(str, enum.Enum):
 
 
 class DecisionOutcome(str, enum.Enum):
-    """Only the 5 outcomes reachable in v1's decision-table subset (prd.md §4) are listed
-    here. The other 3 (Replacement, Store Credit, Fraud Investigation) are added to this
-    enum — via a migration — once the v2 agents that can actually produce them exist."""
+    """The 6 outcomes reachable in v1's decision-table subset (decision-matrix.md §10,
+    prd.md §4). REPLACEMENT was added 2026-07-03 after building the Policy Engine revealed
+    it's actually required in v1 (Small Electronics is replacement-only, decision-matrix.md
+    §3) — see migration 0002_add_replacement_outcome.py. The other 2 (Store Credit, Fraud
+    Investigation) are added once the v2 Fraud/Customer agents exist."""
     APPROVE_REFUND = "approve_refund"
     REJECT_REFUND = "reject_refund"
     EXCHANGE = "exchange"
+    REPLACEMENT = "replacement"
     REQUEST_EVIDENCE = "request_evidence"
     MANUAL_REVIEW = "manual_review"
 

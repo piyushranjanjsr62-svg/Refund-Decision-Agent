@@ -93,7 +93,10 @@ differently is treated as a new claim, not silently merged.
   models — see its docstring).
 - `services/order_service/app/models.py` — `Order`, `OrderItem`.
 - `services/payment_service/app/models.py` — `Payment`.
-- `services/refund_api/app/models.py` — `Decision`.
+- `services/refund_api/app/models.py` — `Decision`. **Updated 2026-07-03:** `DecisionOutcome` gained a
+  `REPLACEMENT` value via migration `0002_add_replacement_outcome.py` — it turned out to be reachable in
+  v1 after all (`decision-matrix.md` §10, `prd.md` §4 correction), not a v2-only outcome as originally
+  scoped.
 - `alembic/` — initialized, `env.py` wired to import all three services' models so
   `Base.metadata` is complete, and to read `DATABASE_URL` from `.env` instead of a committed config
   value.

@@ -83,6 +83,7 @@ Evaluated top-down; first matching row wins. `–` means "don't care."
 | # | order_valid | payment_valid | category_returnable | within_window | evidence_sufficient | fraud_score | trust_score | high_value | → Decision | Next Action |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | false | – | – | – | – | – | – | – | **Reject Refund** | Notify customer: invalid/duplicate order reference |
+| 1b | true | false | – | – | – | – | – | – | **Manual Review** | Order is valid but payment isn't — a system data inconsistency, not a customer-caused rejection; needs human verification. **Gap found and fixed 2026-07-03** while implementing the Policy Engine: the original table had no row for this combination — rows 2-13 all implicitly assumed `payment_valid=true`, leaving this case undefined |
 | 2 | true | – | – | – | – | – | – | – (claim = "undelivered", confirmed by Logistics) | **Approve Refund** | Full refund, no evidence required |
 | 3 | true | true | false (hygiene-excluded, no defect claim) | – | – | – | – | – | **Reject Refund** | Explain non-returnable category |
 | 4 | true | true | true | false | – | – | – | – | **Reject Refund** | Explain window expired. AI may *flag* the case as exception-eligible (e.g. high trust_score) but cannot grant it — see §6 exception process |
@@ -162,3 +163,32 @@ Resolved during stakeholder review (2026-07-02):
 - How is the category p90 price recomputed — batch job cadence, and what happens to in-flight decisions
   if the threshold shifts mid-review?
 - Who holds "exception-granting permission" — all CS agents, or a specific tier/role?
+
+## 10. v1 Implementation Mapping (Policy Engine)
+
+Implemented in `policy_engine/`. Only the subset of this table reachable given v1's scope (`prd.md` §4:
+2 categories, no Fraud/Customer agents yet) is coded — rows requiring `fraud_score`/`trust_score` (6, 7,
+9) and Store Credit (row 12, needs `refund_method_available` reasoning tied to Payment) are **not**
+implemented yet; they're added back once the Fraud/Customer agents land in v2, per `prd.md` §7.
+
+**Rows implemented in v1, in evaluation order:**
+1. Row 1 — `order_valid=false` → Reject Refund
+2. Row 1b — `payment_valid=false` → Manual Review (gap fix, see §5)
+3. Row 4 — `within_window=false` → Reject Refund
+4. Row 5 — `evidence_sufficient=false` → Request Evidence
+5. Row 8 (v1 variant) — `high_value=true` → Manual Review, using a **flat per-category ₹ threshold**
+   (`policy_engine/config.py`), not the p90-percentile design from §2/§3 — that needs real price
+   distribution data this project doesn't have yet (`prd.md` §7 explicit v1 deferral)
+6. **Terminal outcome, derived from category config's `allowed_actions` + `claim_type`** (replaces rows
+   10/11/13's separate conditions with one config-driven lookup): `claim_type=size_fit` and `"exchange"`
+   allowed → Exchange; else `"refund"` allowed → Approve Refund; else `"replacement"` allowed →
+   Replacement; else → Manual Review (safety net, shouldn't trigger with v1's 2 categories)
+
+**Correction to `prd.md` §4 (2026-07-03):** Small Electronics is configured `allowed_actions=
+["replacement"]` only (§3) — meaning **Replacement is reachable in v1**, not deferred to v2 as
+originally scoped. Any clean damaged-electronics claim resolves to Replacement, never Approve Refund,
+by construction of the category config. `prd.md` and `db-design.md`'s `DecisionOutcome` enum are
+updated to match (new Alembic migration `0002_add_replacement_outcome.py`).
+
+**v1 placeholder thresholds** (`policy_engine/config.py`, tune later): Apparel/Lifestyle high-value ≥
+₹4,000; Small Electronics high-value ≥ ₹15,000.

@@ -5,7 +5,7 @@ description = "AI-orchestrated, explainable refund decision agent for D2C e-comm
 requires-python = ">=3.10"
 
 [tool.setuptools.packages.find]
-include = ["common*", "services*"]
+include = ["common*", "services*", "policy_engine*"]
 
 [build-system]
 requires = ["setuptools>=68"]

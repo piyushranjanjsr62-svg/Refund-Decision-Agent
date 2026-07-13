@@ -9,8 +9,11 @@ fastapi>=0.115
 uvicorn[standard]
 httpx
 
-# More dependencies (LangGraph, Streamlit, pytest, anthropic) will be added here as
-# each corresponding project phase is built, per docs/learning-roadmap.md.
+# Policy Engine phase (docs/decision-matrix.md §10) — no runtime deps, only testing
+pytest==9.1.1
+
+# More dependencies (LangGraph, Streamlit, anthropic) will be added here as each
+# corresponding project phase is built, per docs/learning-roadmap.md.
 
 # Also run `pip install -e .` (uses pyproject.toml) — installs this repo itself as an
 # editable package so `common` and `services.*` import cleanly from anywhere, no

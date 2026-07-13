@@ -52,9 +52,12 @@ policy area combination** end-to-end rather than full breadth, to get something 
 - **Services (mocked):** Order, Payment only.
 - **Agents:** Coordinator, Order (tool), Payment (tool), Policy (tool), Decision (LLM) — the 5-node
   subset from `agent-design.md` §4.
-- **Decision outcomes reachable in v1:** Approve Refund, Reject Refund, Exchange, Request Evidence,
-  Manual Review (high-value branch only, using a hardcoded threshold since category p90 pricing needs
-  real data — see §7).
+- **Decision outcomes reachable in v1:** Approve Refund, Reject Refund, Exchange, **Replacement**,
+  Request Evidence, Manual Review (high-value branch, hardcoded threshold since category p90 pricing
+  needs real data — see §7; also covers the `payment_valid=false` data-inconsistency case, see
+  `decision-matrix.md` row 1b). **Corrected 2026-07-03:** Replacement was originally scoped out of v1,
+  but Small Electronics is configured `allowed_actions=["replacement"]` only (`decision-matrix.md` §3)
+  — a clean damaged-electronics claim has nowhere else to resolve to, so Replacement must be in v1.
 - **Storage:** PostgreSQL via SQLAlchemy for Order/Payment mock data; decisions logged to a simple table
   (full Audit agent is v2).
 - **Interface:** Streamlit form to submit a claim + view the decision output.
