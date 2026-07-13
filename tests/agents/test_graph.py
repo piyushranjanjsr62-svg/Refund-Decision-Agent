@@ -3,6 +3,8 @@ Runs the actual compiled graph (agents.graph.refund_decision_graph) end-to-end w
 and the LLM both mocked - proves the fan-out/fan-in wiring and full state handoff work, not
 just each node in isolation.
 """
+from datetime import datetime, timedelta
+
 import httpx
 
 from agents import decision_node
@@ -17,7 +19,13 @@ def test_full_graph_happy_path(monkeypatch):
         if "/orders/" in url:
             return FakeResponse(
                 200,
-                {"category": "apparel_lifestyle", "item_price": "1500", "delivered_at": "2026-06-30T12:00:00"},
+                {
+                    "category": "apparel_lifestyle",
+                    "item_price": "1500",
+                    # 5 days ago, relative to whenever this test runs - see test_nodes.py's
+                    # matching fix for why this can't be a hardcoded absolute date.
+                    "delivered_at": (datetime.utcnow() - timedelta(days=5)).isoformat(),
+                },
             )
         if "/payments/" in url:
             return FakeResponse(200, {"status": "captured"})

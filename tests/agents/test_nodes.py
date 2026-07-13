@@ -2,7 +2,7 @@
 Tests for the deterministic (non-LLM) nodes: fetch_order_item, fetch_payment, run_policy.
 Mocks httpx.get directly - no live Order/Payment service needed.
 """
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import httpx
 import pytest
@@ -91,7 +91,10 @@ def test_run_policy_happy_path():
         "order_item_detail": {
             "category": "apparel_lifestyle",
             "item_price": "1500",
-            "delivered_at": "2026-06-30T12:00:00",
+            # 5 days ago, relative to whenever this test actually runs - a hardcoded
+            # absolute date here would silently go stale as real time passes it, exactly
+            # like this test did before this fix (2026-07-13).
+            "delivered_at": (datetime.utcnow() - timedelta(days=5)).isoformat(),
         },
         "claim_type": "damaged",
         "evidence_provided": True,
