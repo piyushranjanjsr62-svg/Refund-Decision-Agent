@@ -46,8 +46,8 @@ common/db.py, errors.py, idempotency.py   # Shared scaffolding (connection, erro
 services/
   order_service/app/            # models.py, schemas.py, main.py (FastAPI app) — fully implemented
   payment_service/app/          # models.py, schemas.py, main.py (FastAPI app) — fully implemented
-  refund_api/app/                # POST /refund-requests now runs the real agent graph; the
-                                   # evidence-resubmission endpoint is still a 501 (follow-up)
+  refund_api/app/                # fully implemented - POST /refund-requests runs the real agent
+                                   # graph; evidence-resubmission re-runs it against the stored decision
 policy_engine/                  # Deterministic rule evaluator (decision-matrix.md §10) — fully
                                    # implemented + tested, zero framework dependencies by design
 agents/                         # LangGraph pipeline (agent-design.md §9): fetch_order_item +

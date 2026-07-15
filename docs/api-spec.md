@@ -55,7 +55,7 @@ agents return `501` until those phases land.
 | GET | `/refund-requests/{decision_id}` | Fetch a decision by ID | — | `DecisionOut` | 200 / 404 |
 | GET | `/refund-requests?status=pending_review` | List the Manual Review queue (FR-8) | — | `list[DecisionOut]` | 200 |
 | POST | `/refund-requests/{decision_id}/review` | Human resolves a `pending_review` decision | `ReviewIn` | `DecisionOut` | 200 / 404 / 409 (already resolved) |
-| POST | `/refund-requests/{decision_id}/evidence` | Attach evidence to a `request_evidence` decision, re-triggering the agent | `EvidenceSubmissionIn` | `DecisionOut` | 200 / **501** (needs agent re-run capability) |
+| POST | `/refund-requests/{decision_id}/evidence` | Attach evidence to a `request_evidence` decision, re-triggering the agent | `EvidenceSubmissionIn` | `DecisionOut` | 200 / 404 (no such decision) / 409 (outcome isn't `request_evidence`) |
 
 ## 5. Idempotency — resolves `db-design.md` §5 open question
 
@@ -112,9 +112,10 @@ an error, it's the expected idempotent behavior — treating it as a 4xx would m
 
 - `services/order_service/app/schemas.py`, `main.py` — fully implemented.
 - `services/payment_service/app/schemas.py`, `main.py` — fully implemented.
-- `services/refund_api/app/schemas.py`, `main.py` — decision-queue endpoints fully implemented;
-  `POST /refund-requests` and `POST /refund-requests/{id}/evidence` return 501 with a message pointing
-  to the Policy Engine / AI Orchestration phases.
+- `services/refund_api/app/schemas.py`, `main.py` — fully implemented, including
+  `POST /refund-requests/{id}/evidence` (2026-07-13): re-invokes the agent graph from the decision's
+  *stored* facts with `evidence_provided=True`, and updates that same row in place rather than creating
+  a new decision — only valid while the decision's outcome is still `request_evidence` (409 otherwise).
 - `fastapi`, `uvicorn[standard]` added to `requirements.txt`.
 
 Verified via `TestClient` against each app's `/health` and `/openapi.json` (no DB connection required

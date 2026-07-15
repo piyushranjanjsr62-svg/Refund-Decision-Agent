@@ -18,6 +18,14 @@ from services.refund_api.app.schemas import (
 app = FastAPI(title="Refund API")
 
 
+def _status_for_outcome(outcome: str) -> DecisionStatus:
+    return (
+        DecisionStatus.PENDING_REVIEW
+        if outcome == DecisionOutcome.MANUAL_REVIEW.value
+        else DecisionStatus.RESOLVED
+    )
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -62,11 +70,7 @@ def submit_refund_request(payload: RefundRequestIn, db: Session = Depends(get_db
         reasoning=decision_data["reasoning"],
         next_action=decision_data["next_action"],
         matched_rule_row=decision_data["matched_rule_row"],
-        status=(
-            DecisionStatus.PENDING_REVIEW
-            if decision_data["outcome"] == DecisionOutcome.MANUAL_REVIEW.value
-            else DecisionStatus.RESOLVED
-        ),
+        status=_status_for_outcome(decision_data["outcome"]),
     )
     db.add(decision)
     db.commit()
@@ -75,16 +79,50 @@ def submit_refund_request(payload: RefundRequestIn, db: Session = Depends(get_db
 
 
 @app.post("/refund-requests/{decision_id}/evidence", response_model=DecisionOut)
-def submit_evidence(decision_id: uuid.UUID, payload: EvidenceSubmissionIn):
-    """The agent graph exists now (agents/graph.py) and POST /refund-requests uses it — this
-    endpoint still needs to be wired to re-run it against the original decision's stored
-    order_id/order_item_id/claim_type with evidence_provided=True. Left as a follow-up rather
-    than done alongside the main endpoint, to keep this phase's diff reviewable."""
-    raise api_error(
-        501,
-        "NOT_IMPLEMENTED",
-        "Evidence re-submission isn't wired up yet — the agent graph exists but isn't connected to this endpoint.",
+def submit_evidence(decision_id: uuid.UUID, payload: EvidenceSubmissionIn, db: Session = Depends(get_db)):
+    decision = db.get(Decision, decision_id)
+    if decision is None:
+        raise api_error(404, "DECISION_NOT_FOUND", f"No decision with id {decision_id}")
+    if decision.outcome != DecisionOutcome.REQUEST_EVIDENCE:
+        raise api_error(
+            409,
+            "EVIDENCE_NOT_REQUESTED",
+            f"Decision {decision_id} has outcome '{decision.outcome.value}', not request_evidence "
+            "— there's nothing pending to attach evidence to.",
+        )
+
+    # Re-run the SAME graph the original submission used, from the stored facts (not the
+    # request body - the customer doesn't resend their whole claim) - only evidence_provided
+    # flips from False to True, which is exactly what run_policy's row_5 check is watching for.
+    final_state = refund_decision_graph.invoke(
+        {
+            "order_id": str(decision.order_id),
+            "order_item_id": str(decision.order_item_id),
+            "claim_text": decision.claim_text,
+            "claim_type": decision.claim_type.value,
+            "evidence_provided": True,
+        }
     )
+    decision_data = final_state["decision"]
+
+    # Update the existing row in place - this is the same claim's second act, not a new one.
+    decision.outcome = DecisionOutcome(decision_data["outcome"])
+    decision.confidence = decision_data["confidence"]
+    decision.evidence = {
+        **decision_data["evidence"],
+        "evidence_submission": {
+            "evidence_description": payload.evidence_description,
+            "evidence_url": payload.evidence_url,
+        },
+    }
+    decision.reasoning = decision_data["reasoning"]
+    decision.next_action = decision_data["next_action"]
+    decision.matched_rule_row = decision_data["matched_rule_row"]
+    decision.status = _status_for_outcome(decision_data["outcome"])
+
+    db.commit()
+    db.refresh(decision)
+    return decision
 
 
 @app.get("/refund-requests/{decision_id}", response_model=DecisionOut)

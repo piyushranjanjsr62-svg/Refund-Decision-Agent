@@ -166,10 +166,14 @@ services happen to fail at once) without an explicit merge strategy, LangGraph r
 on the `error` key (`agents/state.py`) — every other state key is written by exactly one node, so this
 is the only one that needed it.
 
-**Evidence resubmission (`POST /refund-requests/{id}/evidence`) is still a 501** — the graph exists and
-`POST /refund-requests` uses it, but wiring the evidence endpoint to re-run the graph against a stored
-decision's original facts is left as a follow-up (keeps this phase's diff reviewable). This is also
-where the "conversation state between turns" open question above will actually get resolved.
+**Evidence resubmission (`POST /refund-requests/{id}/evidence`) wired up 2026-07-13.** Re-invokes the
+same graph from the *stored* decision's `order_id`/`order_item_id`/`claim_type`/`claim_text` (not the
+request body) with `evidence_provided=True`, then updates that same `Decision` row in place — this is
+the same claim's second act, not a new claim. Only valid while the decision's outcome is still
+`request_evidence` (409 otherwise); that state check is what replaces `POST /refund-requests`'s
+claim-hash idempotency check here, since this is a different route that never touches it. This is also
+where the "conversation state between turns" open question above ends up resolved: the state lives in
+the `decisions` row itself, not in a separate session/checkpoint store.
 
 **Tested without any live infrastructure:** HTTP calls mocked via a fake `httpx.get`, the LLM mocked via
 dependency injection (`make_decision(state, llm=fake_llm)`), including a full graph run
