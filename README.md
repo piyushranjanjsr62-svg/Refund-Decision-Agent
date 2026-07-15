@@ -1,5 +1,7 @@
 # Refund Decision Agent
 
+[![CI](https://github.com/piyushranjanjsr62-svg/Refund-Decision-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/piyushranjanjsr62-svg/Refund-Decision-Agent/actions/workflows/ci.yml)
+
 An AI-orchestrated, explainable refund decision system for D2C e-commerce. A Coordinator agent and a set
 of specialist agents (Order, Payment, Customer, Logistics, Inventory, Fraud, Policy, Decision, Audit,
 Notification) work together to evaluate refund requests against a deterministic policy engine and produce
@@ -55,7 +57,7 @@ agents/                         # LangGraph pipeline (agent-design.md §9): fetc
 alembic/                        # Migrations — 0001 initial schema, 0002 adds 'replacement' outcome
 tests/policy_engine/, tests/agents/   # 32 tests total, no live infrastructure required
 dashboard/                      # Streamlit ops/demo UI — not yet built
-.github/workflows/               # CI — not yet built
+.github/workflows/ci.yml         # GitHub Actions: ruff lint + full pytest suite on every push/PR
 ```
 
 ## Getting Started

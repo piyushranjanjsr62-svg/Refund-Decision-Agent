@@ -8,7 +8,6 @@ import dataclasses
 from datetime import datetime
 from decimal import Decimal
 
-import pytest
 
 from policy_engine import config
 from policy_engine.engine import _apply_low_confidence_override, _terminal_outcome, evaluate

@@ -2,10 +2,9 @@
 Tests for the deterministic (non-LLM) nodes: fetch_order_item, fetch_payment, run_policy.
 Mocks httpx.get directly - no live Order/Payment service needed.
 """
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 
 import httpx
-import pytest
 
 from agents.nodes import fetch_order_item, fetch_payment, run_policy
 

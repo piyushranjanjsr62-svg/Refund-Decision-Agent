@@ -16,6 +16,9 @@ pytest==9.1.1
 langgraph
 langchain-anthropic
 
+# CI phase (learning-roadmap.md Phase 9) — linting, pinned so local and CI always agree
+ruff==0.15.21
+
 # More dependencies (Streamlit) will be added here as each corresponding project phase is
 # built, per docs/learning-roadmap.md.
 
